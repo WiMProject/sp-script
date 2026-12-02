@@ -11,6 +11,7 @@ local Config = {
 
   Aimbot = {
     Enabled = true,
+    AlwaysLock = true,         -- lock tanpa nahan aim key
     AimKey = "RightMouse",     -- "RightMouse" or a KeyCode name, e.g. "Z"
     FOV = 260,
     Smoothness = 0.28,

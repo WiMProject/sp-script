@@ -114,6 +114,8 @@ return function(Core, Config)
     local sAim = section(tAim, "Aimbot")
     toggle(sAim, "aim", "Aimbot", "Hold aim key to lock", Config.Aimbot.Enabled,
       function(v) Config.Aimbot.Enabled = v end)
+    toggle(sAim, "alwayslock", "Always Lock", "Lock without holding aim key", Config.Aimbot.AlwaysLock,
+      function(v) Config.Aimbot.AlwaysLock = v end)
     dropdown(sAim, "Aim Key", { "RightMouse", "Z", "X", "C", "T", "B" }, Config.Aimbot.AimKey,
       function(v) Config.Aimbot.AimKey = v end)
     slider(sAim, "FOV", "Aim assist radius", 50, 800, Config.Aimbot.FOV, 10,
@@ -303,6 +305,8 @@ return function(Core, Config)
 
     addToggle("aim", "Aimbot", function() return Config.Aimbot.Enabled end,
       function(v) Config.Aimbot.Enabled = v end)
+    addToggle("alwayslock", "Always Lock", function() return Config.Aimbot.AlwaysLock end,
+      function(v) Config.Aimbot.AlwaysLock = v end)
     addNumber("FOV", function() return Config.Aimbot.FOV end,
       function(v) Config.Aimbot.FOV = v end, 50, 800, 10)
     addNumber("Smoothing", function() return Config.Aimbot.Smoothness end,

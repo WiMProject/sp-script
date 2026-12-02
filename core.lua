@@ -461,7 +461,7 @@ return function(Config)
     end
     mousePos = UserInputService:GetMouseLocation()
 
-    if Config.Aimbot.Enabled and isAiming() then
+    if Config.Aimbot.Enabled and (Config.Aimbot.AlwaysLock or isAiming()) then
       local target = acquireTarget()
       CurrentTarget = target
       if target then
