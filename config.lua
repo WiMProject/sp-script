@@ -29,20 +29,20 @@ local Config = {
   },
 
   SilentAim = {
-    Enabled = false,
+    Enabled = true,            -- rewrite aim point di remote biar tembakan kena
   },
 
   ESP = {
     Enabled = true,
-    HideInLobby = false,
+    HideInLobby = true,
     TeamCheck = false,         -- semua player dianggap musuh (FFA)
-    MaxDistance = 2500,
+    MaxDistance = 800,
     Boxes = true,
     Names = true,
     Health = true,
     Distance = true,
-    Tracers = true,
-    Fill = 0.18,
+    Tracers = false,
+    Fill = 0.05,
     EnemyColor = Color3.fromRGB(255, 80, 80),
     AllyColor = Color3.fromRGB(80, 180, 255),
   },

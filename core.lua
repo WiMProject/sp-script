@@ -199,28 +199,40 @@ return function(Config)
   end
 
   local function projectBox(char)
-    local ok, cf, size = pcall(function()
-      local c, s = char:GetBoundingBox()
-      return c, s
-    end)
-    if not ok or not cf or not size then return nil end
-
-    local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
-    for _, sx in ipairs({ -0.5, 0.5 }) do
-      for _, sy in ipairs({ -0.5, 0.5 }) do
-        for _, sz in ipairs({ -0.5, 0.5 }) do
-          local sp, on = toScreen(cf * Vector3.new(sx * size.X, sy * size.Y, sz * size.Z))
-          if on then
-            minX = math.min(minX, sp.X)
-            minY = math.min(minY, sp.Y)
-            maxX = math.max(maxX, sp.X)
-            maxY = math.max(maxY, sp.Y)
-          end
-        end
+    local points = {}
+    local function addPart(name, yOffset)
+      local p = char:FindFirstChild(name)
+      if p and p:IsA("BasePart") then
+        local sp, on = toScreen(p.Position + Vector3.new(0, yOffset or 0, 0))
+        if on then table.insert(points, sp) end
       end
     end
-    if minX == math.huge then return nil end
-    return Vector2.new(minX, minY), Vector2.new(maxX - minX, maxY - minY)
+
+    addPart("Head", 0.35)
+    addPart("Head", -0.35)
+    addPart("UpperTorso")
+    addPart("LowerTorso")
+    addPart("Torso")
+    addPart("HumanoidRootPart")
+    addPart("LeftFoot", -0.2)
+    addPart("RightFoot", -0.2)
+    addPart("Left Leg", -0.5)
+    addPart("Right Leg", -0.5)
+
+    if #points < 2 then return nil end
+
+    local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+    for _, sp in ipairs(points) do
+      minX = math.min(minX, sp.X)
+      minY = math.min(minY, sp.Y)
+      maxX = math.max(maxX, sp.X)
+      maxY = math.max(maxY, sp.Y)
+    end
+
+    local w, h = maxX - minX, maxY - minY
+    local vp = Camera.ViewportSize
+    if w < 4 or h < 8 or w > vp.X * 0.6 or h > vp.Y * 1.2 then return nil end
+    return Vector2.new(minX, minY), Vector2.new(w, h)
   end
 
   local function newESP(plr)
@@ -337,11 +349,19 @@ return function(Config)
           local args = { ... }
           local part = getAimPart(CurrentTarget)
           if part then
-            for i, v in pairs(args) do
-              if typeof(v) == "Vector3" and distanceTo(v) > 3 then
-                args[i] = part.Position
+            local function rewrite(v, depth)
+              if depth > 3 then return v end
+              local t = typeof(v)
+              if t == "Vector3" and distanceTo(v) > 3 then
+                return part.Position
+              elseif t == "CFrame" then
+                return CFrame.new(part.Position, part.Position + (Camera.CFrame.Position - part.Position).Unit)
+              elseif t == "table" then
+                for k, child in pairs(v) do v[k] = rewrite(child, depth + 1) end
               end
+              return v
             end
+            for i, v in pairs(args) do args[i] = rewrite(v, 0) end
           end
           return oldNamecall(self, unpack(args))
         end
@@ -479,7 +499,7 @@ return function(Config)
     end
     mousePos = UserInputService:GetMouseLocation()
 
-    if Config.Aimbot.Enabled and (Config.Aimbot.AlwaysLock or isAiming()) then
+    if Config.Aimbot.Enabled and not inLobby() and (Config.Aimbot.AlwaysLock or isAiming()) then
       local target = acquireTarget()
       CurrentTarget = target
       if target then
@@ -512,7 +532,7 @@ return function(Config)
 
   track(RunService.Heartbeat, function()
     if destroyed or not lockCFrame then return end
-    if Config.Aimbot.Enabled and (Config.Aimbot.AlwaysLock or isAiming()) then
+    if Config.Aimbot.Enabled and not inLobby() and (Config.Aimbot.AlwaysLock or isAiming()) then
       Camera.CFrame = lockCFrame
     end
   end)
