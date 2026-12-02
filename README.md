@@ -34,6 +34,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/
 ## Referensi
 
 - `docs/flow-executor.md` + `docs/flow-executor.html` — snapshot docs Flow executor (https://executor.flowauth.net/docs).
+- `references/throw-food-for-animals.lua` + `references/throw-food-analysis.md` — source BPHub untuk game Throw Food For Animals dan review-nya.
 
 ## Catatan performa
 
