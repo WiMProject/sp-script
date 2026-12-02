@@ -116,6 +116,8 @@ return function(Core, Config)
       function(v) Config.Aimbot.Enabled = v end)
     toggle(sAim, "alwayslock", "Always Lock", "Lock without holding aim key", Config.Aimbot.AlwaysLock,
       function(v) Config.Aimbot.AlwaysLock = v end)
+    toggle(sAim, "mousehit", "Hook Mouse Hit", "Force mouse.Hit to target", Config.Aimbot.HookMouseHit,
+      function(v) Config.Aimbot.HookMouseHit = v end)
     dropdown(sAim, "Aim Key", { "RightMouse", "Z", "X", "C", "T", "B" }, Config.Aimbot.AimKey,
       function(v) Config.Aimbot.AimKey = v end)
     slider(sAim, "FOV", "Aim assist radius", 50, 800, Config.Aimbot.FOV, 10,
@@ -153,6 +155,10 @@ return function(Core, Config)
       function(v) Config.ESP.HideInLobby = v end)
     toggle(sEspMain, "team", "Team Check", "Hide allies", Config.ESP.TeamCheck,
       function(v) Config.ESP.TeamCheck = v end)
+    toggle(sEspMain, "espvis", "Visibility Check", "Hide players behind walls", Config.ESP.VisibilityCheck,
+      function(v) Config.ESP.VisibilityCheck = v end)
+    toggle(sEspMain, "onscreen", "On Screen Only", "Hide off-screen players", Config.ESP.OnScreenOnly,
+      function(v) Config.ESP.OnScreenOnly = v end)
     slider(sEspMain, "Max Distance", "Render range", 100, 3000, Config.ESP.MaxDistance, 100,
       function(v) Config.ESP.MaxDistance = v end)
 
@@ -307,6 +313,8 @@ return function(Core, Config)
       function(v) Config.Aimbot.Enabled = v end)
     addToggle("alwayslock", "Always Lock", function() return Config.Aimbot.AlwaysLock end,
       function(v) Config.Aimbot.AlwaysLock = v end)
+    addToggle("mousehit", "Hook Mouse Hit", function() return Config.Aimbot.HookMouseHit end,
+      function(v) Config.Aimbot.HookMouseHit = v end)
     addNumber("FOV", function() return Config.Aimbot.FOV end,
       function(v) Config.Aimbot.FOV = v end, 50, 800, 10)
     addNumber("Smoothing", function() return Config.Aimbot.Smoothness end,
@@ -327,6 +335,10 @@ return function(Core, Config)
       function(v) Config.ESP.HideInLobby = v end)
     addToggle("team", "Team Check", function() return Config.ESP.TeamCheck end,
       function(v) Config.ESP.TeamCheck = v end)
+    addToggle("espvis", "Visibility Check", function() return Config.ESP.VisibilityCheck end,
+      function(v) Config.ESP.VisibilityCheck = v end)
+    addToggle("onscreen", "On Screen Only", function() return Config.ESP.OnScreenOnly end,
+      function(v) Config.ESP.OnScreenOnly = v end)
     addToggle("boxes", "Boxes", function() return Config.ESP.Boxes end,
       function(v) Config.ESP.Boxes = v end)
     addToggle("names", "Names", function() return Config.ESP.Names end,

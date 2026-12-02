@@ -104,6 +104,11 @@ return function(Config)
           mouse1release()
         end
       end)
+      pcall(function()
+        local char = LocalPlayer.Character
+        local tool = char and char:FindFirstChildOfClass("Tool")
+        if tool and typeof(tool.Activate) == "function" then tool:Activate() end
+      end)
     end
     if typeof(task) == "table" and typeof(task.defer) == "function" then
       task.defer(doFire)
@@ -299,8 +304,14 @@ return function(Config)
       end
 
       local dist = distanceTo(hrp.Position)
+      local hrpSp, hrpOn = toScreen(hrp.Position)
+      local vp = Camera.ViewportSize
+      local inView = hrpOn and hrpSp.X >= -40 and hrpSp.X <= vp.X + 40
+        and hrpSp.Y >= -40 and hrpSp.Y <= vp.Y + 40
       local boxPos, boxSize = projectBox(char)
-      if dist > Config.ESP.MaxDistance or not boxPos then
+      if dist > Config.ESP.MaxDistance or not boxPos
+         or (Config.ESP.OnScreenOnly and not inView)
+         or (Config.ESP.VisibilityCheck and not visible(hrp.Position, char)) then
         hideAll(e)
         continue
       end
@@ -368,6 +379,23 @@ return function(Config)
       end
       return oldNamecall(self, ...)
     end)
+  end
+
+  -- ==================== MOUSE.HIT HOOK ====================
+  if Config.Aimbot.HookMouseHit and typeof(hookmetamethod) == "function" then
+    local mouseObj = LocalPlayer:GetMouse()
+    local oldIndex
+    local hooked = pcall(function()
+      oldIndex = hookmetamethod(mouseObj, "__index", function(self, key)
+        if key == "Hit" and not destroyed and Config.Aimbot.Enabled
+           and CurrentTarget and isAlive(CurrentTarget) and not inLobby() then
+          local part = getAimPart(CurrentTarget)
+          if part then return CFrame.new(part.Position) end
+        end
+        return oldIndex(self, key)
+      end)
+    end)
+    if not hooked then warnLog("mouse.Hit hook tidak tersedia") end
   end
 
   -- ==================== MOVEMENT ====================
