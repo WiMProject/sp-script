@@ -10,7 +10,14 @@ Roblox executor script untuk game sniper duel. Struktur modular:
 ## Load
 
 ```lua
+script_key = "KEY"; -- optional, tidak dipakai hub ini
 loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/main.lua"))()
+```
+
+Atau pakai `loader.lua` yang sudah disediakan:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/loader.lua"))()
 ```
 
 ## Hotkey
