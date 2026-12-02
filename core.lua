@@ -446,9 +446,19 @@ return function(Config)
 
   -- ==================== MAIN LOOP ====================
   local lastEspUpdate = 0
+  local tickCount = 0
+  local nextDiag = 0
   track(RunService.RenderStepped, function()
     if destroyed then return end
     local now = tick()
+    tickCount += 1
+    if now >= nextDiag then
+      nextDiag = now + 10
+      warnLog("CORE OK ticks=" .. tickCount .. " players=" .. #Players:GetPlayers()
+        .. " aim=" .. tostring(Config.Aimbot.Enabled)
+        .. " trigger=" .. tostring(Config.TriggerBot.Enabled)
+        .. " esp=" .. tostring(Config.ESP.Enabled))
+    end
     mousePos = UserInputService:GetMouseLocation()
 
     if Config.Aimbot.Enabled and isAiming() then
@@ -529,6 +539,7 @@ return function(Config)
       pcall(function() if windLib.ScreenGui then windLib.ScreenGui:Destroy() end end)
     end
     rawset(_G, "__SniperDuelHubActive", nil)
+    rawset(_G, "__SniperDuelHubCore", nil)
     pcall(collectgarbage, "collect")
   end
 

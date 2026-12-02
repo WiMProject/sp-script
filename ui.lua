@@ -11,6 +11,10 @@ return function(Core, Config)
   local function loadWindUI()
     local existing = rawget(_G, "WindUI")
     if type(existing) == "table" and type(existing.CreateWindow) == "function" then
+      pcall(function()
+        if existing.ScreenGui then existing.ScreenGui:Destroy() end
+        existing.Window = nil
+      end)
       return existing
     end
 

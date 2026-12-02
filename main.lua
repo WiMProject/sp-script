@@ -5,10 +5,12 @@
   loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/main.lua"))()
 ]]
 
-if rawget(_G, "__SniperDuelHubActive") then
-  pcall(warn, "[SniperDuelHub] sudah jalan. Unload dulu sebelum inject ulang.")
-  return
+local prevCore = rawget(_G, "__SniperDuelHubCore")
+if prevCore then
+  pcall(function() prevCore.Unload() end)
+  rawset(_G, "__SniperDuelHubCore", nil)
 end
+rawset(_G, "__SniperDuelHubActive", nil)
 _G.__SniperDuelHubActive = true
 
 local BASE = "https://raw.githubusercontent.com/WiMProject/sp-script/main/"
@@ -48,11 +50,22 @@ if not okConfig or type(Config) ~= "table" then
 end
 
 local Core = loadFactory("core.lua", Config)
-if not Core then return end
+if not Core then
+  rawset(_G, "__SniperDuelHubActive", nil)
+  return
+end
 
+_G.__SniperDuelHubCore = Core
 Core.Start()
 
 local UI = loadFactory("ui.lua", Core, Config)
-if not UI then return end
+if not UI then
+  Core.Unload()
+  return
+end
 
 UI.Init()
+pcall(warn, "[SniperDuelHub] ready | aim=" .. tostring(Config.Aimbot.Enabled)
+  .. " trigger=" .. tostring(Config.TriggerBot.Enabled)
+  .. " esp=" .. tostring(Config.ESP.Enabled)
+  .. " silent=" .. tostring(Config.SilentAim.Enabled))
