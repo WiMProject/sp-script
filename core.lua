@@ -20,6 +20,7 @@ return function(Config)
   local mousePos = Vector2.new(0, 0)
   local CurrentTarget = nil
   local lastShot = 0
+  local lockCFrame = nil
 
   local function track(signal, fn)
     local c = signal:Connect(fn)
@@ -76,6 +77,10 @@ return function(Config)
     return (pos - Camera.CFrame.Position).Magnitude
   end
 
+  local function crosshairPos()
+    return Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+  end
+
   local function visible(pos, targetChar)
     local origin = Camera.CFrame.Position
     local delta = pos - origin
@@ -117,13 +122,14 @@ return function(Config)
   -- ==================== TARGETING ====================
   local function acquireTarget()
     local best, bestScore = nil, Config.Aimbot.FOV
+    local aimPoint = (Config.Aimbot.AlwaysLock or isAiming()) and crosshairPos() or mousePos
     for _, plr in ipairs(Players:GetPlayers()) do
       if plr ~= LocalPlayer and isAlive(plr) and isEnemy(plr) then
         local part = getAimPart(plr)
         if part then
           local sp, onScreen = toScreen(part.Position)
           if onScreen then
-            local score = (sp - mousePos).Magnitude
+            local score = (sp - aimPoint).Magnitude
             if score < bestScore
                and (not Config.Aimbot.CheckVisibility or visible(part.Position, plr.Character)) then
               best, bestScore = plr, score
@@ -137,13 +143,14 @@ return function(Config)
 
   local function crosshairTarget()
     local best, bestScore = nil, Config.TriggerBot.Radius
+    local aimPoint = crosshairPos()
     for _, plr in ipairs(Players:GetPlayers()) do
       if plr ~= LocalPlayer and isAlive(plr) and isEnemy(plr) then
         local part = getAimPart(plr)
         if part then
           local sp, onScreen = toScreen(part.Position)
           if onScreen then
-            local score = (sp - mousePos).Magnitude
+            local score = (sp - aimPoint).Magnitude
             if score < bestScore
                and (not Config.TriggerBot.CheckVisibility or visible(part.Position, plr.Character)) then
               best, bestScore = plr, score
@@ -466,7 +473,9 @@ return function(Config)
       warnLog("CORE OK ticks=" .. tickCount .. " players=" .. #Players:GetPlayers()
         .. " aim=" .. tostring(Config.Aimbot.Enabled)
         .. " trigger=" .. tostring(Config.TriggerBot.Enabled)
-        .. " esp=" .. tostring(Config.ESP.Enabled))
+        .. " esp=" .. tostring(Config.ESP.Enabled)
+        .. " target=" .. (CurrentTarget and CurrentTarget.Name or "-")
+        .. " crosshair=" .. tostring(crosshairTarget() ~= nil))
     end
     mousePos = UserInputService:GetMouseLocation()
 
@@ -478,12 +487,16 @@ return function(Config)
         if part then
           local pos = Camera.CFrame.Position
           local goal = CFrame.new(pos, pos + (part.Position - pos).Unit)
-          Camera.CFrame = Camera.CFrame:Lerp(goal, Config.Aimbot.Smoothness)
+          lockCFrame = Camera.CFrame:Lerp(goal, Config.Aimbot.Smoothness)
+          Camera.CFrame = lockCFrame
         end
-        if Config.Aimbot.AutoFire then fireShot(Config.Aimbot.FireDelay) end
+      else
+        lockCFrame = nil
       end
+      if Config.Aimbot.AutoFire then fireShot(Config.Aimbot.FireDelay) end
     else
       CurrentTarget = nil
+      lockCFrame = nil
     end
 
     if Config.TriggerBot.Enabled and crosshairTarget() then
@@ -495,6 +508,13 @@ return function(Config)
       updateESP()
     end
     updateHUD()
+  end)
+
+  track(RunService.Heartbeat, function()
+    if destroyed or not lockCFrame then return end
+    if Config.Aimbot.Enabled and (Config.Aimbot.AlwaysLock or isAiming()) then
+      Camera.CFrame = lockCFrame
+    end
   end)
 
   for _, plr in ipairs(Players:GetPlayers()) do
