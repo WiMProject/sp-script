@@ -120,9 +120,9 @@ return function(Core, Config)
       function(v) Config.Aimbot.HookMouseHit = v end)
     dropdown(sAim, "Aim Key", { "RightMouse", "Z", "X", "C", "T", "B" }, Config.Aimbot.AimKey,
       function(v) Config.Aimbot.AimKey = v end)
-    slider(sAim, "FOV", "Aim assist radius", 50, 800, Config.Aimbot.FOV, 10,
+    slider(sAim, "FOV", "Lock-on cone (degrees)", 5, 80, Config.Aimbot.FOV, 1,
       function(v) Config.Aimbot.FOV = v end)
-    slider(sAim, "Smoothing", "1 = instant, lower = smoother", 0.05, 1, Config.Aimbot.Smoothness, 0.05,
+    slider(sAim, "Smoothing", "Higher = snappier", 4, 40, Config.Aimbot.Smoothness, 1,
       function(v) Config.Aimbot.Smoothness = v end)
     dropdown(sAim, "Target Part", { "Head", "HumanoidRootPart" }, Config.Aimbot.TargetPart,
       function(v) Config.Aimbot.TargetPart = v end)
@@ -136,7 +136,7 @@ return function(Core, Config)
     local sTrig = section(tAim, "Trigger Bot")
     toggle(sTrig, "trigger", "Trigger Bot", "Fire when crosshair on enemy", Config.TriggerBot.Enabled,
       function(v) Config.TriggerBot.Enabled = v end)
-    slider(sTrig, "Trigger Radius", "Crosshair radius in pixels", 5, 100, Config.TriggerBot.Radius, 1,
+    slider(sTrig, "Trigger Radius", "Cone angle (degrees)", 2, 20, Config.TriggerBot.Radius, 1,
       function(v) Config.TriggerBot.Radius = v end)
     slider(sTrig, "Trigger Delay", "Seconds between shots", 0.02, 0.5, Config.TriggerBot.Delay, 0.01,
       function(v) Config.TriggerBot.Delay = v end)
@@ -159,7 +159,7 @@ return function(Core, Config)
       function(v) Config.ESP.VisibilityCheck = v end)
     toggle(sEspMain, "onscreen", "On Screen Only", "Hide off-screen players", Config.ESP.OnScreenOnly,
       function(v) Config.ESP.OnScreenOnly = v end)
-    slider(sEspMain, "Max Distance", "Render range", 100, 3000, Config.ESP.MaxDistance, 100,
+    slider(sEspMain, "Max Distance", "Render range (studs)", 200, 6000, Config.ESP.MaxDistance, 100,
       function(v) Config.ESP.MaxDistance = v end)
 
     local sEspDraw = section(tEsp, "Drawings")
@@ -173,6 +173,8 @@ return function(Core, Config)
       function(v) Config.ESP.Distance = v end)
     toggle(sEspDraw, "tracers", "Tracers", "Line to feet", Config.ESP.Tracers,
       function(v) Config.ESP.Tracers = v end)
+    toggle(sEspDraw, "fovcircle", "FOV Circle", "Show lock-on cone", Config.ESP.ShowFovCircle,
+      function(v) Config.ESP.ShowFovCircle = v end)
     slider(sEspDraw, "Box Fill", "Box transparency", 0, 0.8, Config.ESP.Fill, 0.05,
       function(v) Config.ESP.Fill = v end)
     elem(sEspDraw, "Colorpicker", {
@@ -315,18 +317,18 @@ return function(Core, Config)
       function(v) Config.Aimbot.AlwaysLock = v end)
     addToggle("mousehit", "Hook Mouse Hit", function() return Config.Aimbot.HookMouseHit end,
       function(v) Config.Aimbot.HookMouseHit = v end)
-    addNumber("FOV", function() return Config.Aimbot.FOV end,
-      function(v) Config.Aimbot.FOV = v end, 50, 800, 10)
-    addNumber("Smoothing", function() return Config.Aimbot.Smoothness end,
-      function(v) Config.Aimbot.Smoothness = v end, 0.05, 1, 0.05)
+    addNumber("FOV deg", function() return Config.Aimbot.FOV end,
+      function(v) Config.Aimbot.FOV = v end, 5, 80, 1)
+    addNumber("Smooth", function() return Config.Aimbot.Smoothness end,
+      function(v) Config.Aimbot.Smoothness = v end, 4, 40, 1)
     addToggle("autofire", "Auto Fire", function() return Config.Aimbot.AutoFire end,
       function(v) Config.Aimbot.AutoFire = v end)
     addToggle("aimvis", "Visibility Check", function() return Config.Aimbot.CheckVisibility end,
       function(v) Config.Aimbot.CheckVisibility = v end)
     addToggle("trigger", "Trigger Bot", function() return Config.TriggerBot.Enabled end,
       function(v) Config.TriggerBot.Enabled = v end)
-    addNumber("Trigger Radius", function() return Config.TriggerBot.Radius end,
-      function(v) Config.TriggerBot.Radius = v end, 5, 100, 1)
+    addNumber("Trigger deg", function() return Config.TriggerBot.Radius end,
+      function(v) Config.TriggerBot.Radius = v end, 2, 20, 1)
     addToggle("silent", "Silent Aim", function() return Config.SilentAim.Enabled end,
       function(v) Config.SilentAim.Enabled = v end)
     addToggle("esp", "ESP", function() return Config.ESP.Enabled end,
@@ -349,6 +351,8 @@ return function(Core, Config)
       function(v) Config.ESP.Distance = v end)
     addToggle("tracers", "Tracers", function() return Config.ESP.Tracers end,
       function(v) Config.ESP.Tracers = v end)
+    addToggle("fovcircle", "FOV Circle", function() return Config.ESP.ShowFovCircle end,
+      function(v) Config.ESP.ShowFovCircle = v end)
     addToggle("infjump", "Infinite Jump", function() return Config.Misc.InfiniteJump end,
       function(v) Config.Misc.InfiniteJump = v end)
     addToggle("fly", "Fly", function() return Config.Misc.Fly end,

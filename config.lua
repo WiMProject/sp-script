@@ -12,25 +12,25 @@ local Config = {
   Aimbot = {
     Enabled = true,
     AlwaysLock = true,         -- lock tanpa nahan aim key
-    HookMouseHit = true,       -- paksa mouse.Hit ke target (banyak game sniper pakai ini)
+    HookMouseHit = false,      -- referensi script pakai manual fire, hook ini opsional
     AimKey = "RightMouse",     -- "RightMouse" or a KeyCode name, e.g. "Z"
-    FOV = 260,
-    Smoothness = 0.28,
-    TargetPart = "Head",       -- "Head" or "HumanoidRootPart"
-    CheckVisibility = false,   -- matiin biar viewmodel/tembok gak ngeblok lock
-    AutoFire = false,          -- matiin.default: pakai TriggerBot buat nembak
+    FOV = 35,                  -- derajat (setengah sudut cone), bukan pixel
+    Smoothness = 14,           -- makin besar makin cepat nyasar
+    TargetPart = "Head",
+    CheckVisibility = true,    -- raycast already ignores viewmodel + target
+    AutoFire = false,          -- referensi: manual fire only
     FireDelay = 0.25,
   },
 
   TriggerBot = {
-    Enabled = true,
-    Radius = 45,
+    Enabled = false,           -- game ini manual fire; triggerbot sering gak nembak
+    Radius = 6,                -- derajat
     Delay = 0.15,
-    CheckVisibility = false,
+    CheckVisibility = true,
   },
 
   SilentAim = {
-    Enabled = true,            -- rewrite aim point di remote biar tembakan kena
+    Enabled = false,           -- nyalain kalau game kirim aim lewat remote
   },
 
   ESP = {
@@ -39,13 +39,14 @@ local Config = {
     TeamCheck = false,         -- semua player dianggap musuh (FFA)
     VisibilityCheck = true,    -- sembunyiin ESP yang keblokir tembok
     OnScreenOnly = true,       -- sembunyiin ESP yang di luar layar
-    MaxDistance = 800,
+    MaxDistance = 4000,
     Boxes = true,
     Names = true,
     Health = true,
     Distance = true,
     Tracers = false,
     Fill = 0.05,
+    ShowFovCircle = true,      -- lingkaran cone lock-on (seperti referensi)
     EnemyColor = Color3.fromRGB(255, 80, 80),
     AllyColor = Color3.fromRGB(80, 180, 255),
   },
