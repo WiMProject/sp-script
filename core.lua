@@ -90,14 +90,21 @@ return function(Config)
     local now = tick()
     if now - lastShot < delay then return end
     lastShot = now
-    pcall(function()
-      if typeof(mouse1click) == "function" then
-        mouse1click()
-      elseif typeof(mouse1press) == "function" then
-        mouse1press()
-        mouse1release()
-      end
-    end)
+    local function doFire()
+      pcall(function()
+        if typeof(mouse1click) == "function" then
+          mouse1click()
+        elseif typeof(mouse1press) == "function" then
+          mouse1press()
+          mouse1release()
+        end
+      end)
+    end
+    if typeof(task) == "table" and typeof(task.defer) == "function" then
+      task.defer(doFire)
+    else
+      doFire()
+    end
   end
 
   local function isAiming()
