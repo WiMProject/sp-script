@@ -86,16 +86,18 @@ return function(Config)
     return false
   end
 
-  local function fireShot()
+  local function fireShot(delay)
     local now = tick()
-    if now - lastShot < Config.Aimbot.FireDelay then return end
+    if now - lastShot < delay then return end
     lastShot = now
-    if typeof(mouse1click) == "function" then
-      mouse1click()
-    elseif typeof(mouse1press) == "function" then
-      mouse1press()
-      mouse1release()
-    end
+    pcall(function()
+      if typeof(mouse1click) == "function" then
+        mouse1click()
+      elseif typeof(mouse1press) == "function" then
+        mouse1press()
+        mouse1release()
+      end
+    end)
   end
 
   local function isAiming()
@@ -471,17 +473,14 @@ return function(Config)
           local goal = CFrame.new(pos, pos + (part.Position - pos).Unit)
           Camera.CFrame = Camera.CFrame:Lerp(goal, Config.Aimbot.Smoothness)
         end
-        if Config.Aimbot.AutoFire then fireShot() end
+        if Config.Aimbot.AutoFire then fireShot(Config.Aimbot.FireDelay) end
       end
     else
       CurrentTarget = nil
     end
 
-    if Config.TriggerBot.Enabled and not isAiming() and crosshairTarget() then
-      if now - lastShot >= Config.TriggerBot.Delay then
-        lastShot = now
-        if typeof(mouse1click) == "function" then mouse1click() end
-      end
+    if Config.TriggerBot.Enabled and crosshairTarget() then
+      fireShot(Config.TriggerBot.Delay)
     end
 
     if now - lastEspUpdate >= 1 / 45 then

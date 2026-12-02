@@ -17,14 +17,14 @@ local Config = {
     Smoothness = 0.28,
     TargetPart = "Head",       -- "Head" or "HumanoidRootPart"
     CheckVisibility = true,
-    AutoFire = true,
-    FireDelay = 0.12,
+    AutoFire = false,          -- matiin.default: pakai TriggerBot buat nembak
+    FireDelay = 0.25,
   },
 
   TriggerBot = {
     Enabled = true,
-    Radius = 22,
-    Delay = 0.08,
+    Radius = 28,
+    Delay = 0.15,
     CheckVisibility = true,
   },
 
