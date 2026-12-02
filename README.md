@@ -31,6 +31,10 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/
 - `RMB` — tahan saat aimbot aktif
 - `RightControl` — buka/tutup UI
 
+## Referensi
+
+- `docs/flow-executor.md` + `docs/flow-executor.html` — snapshot docs Flow executor (https://executor.flowauth.net/docs).
+
 ## Catatan performa
 
 `config.lua` → `Config.UI.UseWindUI = false` memakai panel ringan tanpa fetch WindUI 1,3 MB.
