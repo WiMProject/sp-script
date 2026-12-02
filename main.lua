@@ -1,0 +1,58 @@
+--[[
+  Sniper Duel Hub - main loader
+  Load this single file in your executor:
+
+  loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/main.lua"))()
+]]
+
+if rawget(_G, "__SniperDuelHubActive") then
+  pcall(warn, "[SniperDuelHub] sudah jalan. Unload dulu sebelum inject ulang.")
+  return
+end
+_G.__SniperDuelHubActive = true
+
+local BASE = "https://raw.githubusercontent.com/WiMProject/sp-script/main/"
+
+local function fetch(path)
+  local ok, src = pcall(function() return game:HttpGet(BASE .. path) end)
+  if not ok or type(src) ~= "string" then
+    pcall(warn, "[SniperDuelHub] gagal fetch: " .. path .. " -> " .. tostring(src))
+    return nil
+  end
+  return src
+end
+
+local function loadFactory(path, ...)
+  local src = fetch(path)
+  if not src then return nil end
+  local ok, factory = pcall(function() return loadstring(src)() end)
+  if not ok or type(factory) ~= "function" then
+    pcall(warn, "[SniperDuelHub] modul invalid: " .. path .. " -> " .. tostring(factory))
+    return nil
+  end
+  local built, result = pcall(factory, ...)
+  if not built then
+    pcall(warn, "[SniperDuelHub] init gagal: " .. path .. " -> " .. tostring(result))
+    return nil
+  end
+  return result
+end
+
+local configSrc = fetch("config.lua")
+if not configSrc then return end
+
+local okConfig, Config = pcall(function() return loadstring(configSrc)() end)
+if not okConfig or type(Config) ~= "table" then
+  pcall(warn, "[SniperDuelHub] config.lua invalid")
+  return
+end
+
+local Core = loadFactory("core.lua", Config)
+if not Core then return end
+
+Core.Start()
+
+local UI = loadFactory("ui.lua", Core, Config)
+if not UI then return end
+
+UI.Init()

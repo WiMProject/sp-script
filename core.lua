@@ -1,0 +1,540 @@
+-- Sniper Duel Hub - core engine
+-- Usage: local Core = loadstring(src)()(Config)
+
+return function(Config)
+  local Players = game:GetService("Players")
+  local RunService = game:GetService("RunService")
+  local UserInputService = game:GetService("UserInputService")
+  local LocalPlayer = Players.LocalPlayer
+  local Camera = workspace.CurrentCamera
+
+  local Core = { Config = Config }
+
+  local uiRefs = {}
+  local connections = {}
+  local destroyed = false
+  local flyBody = nil
+  local uiRoot = nil
+  local windLib = nil
+
+  local mousePos = Vector2.new(0, 0)
+  local CurrentTarget = nil
+  local lastShot = 0
+
+  local function track(signal, fn)
+    local c = signal:Connect(fn)
+    table.insert(connections, c)
+    return c
+  end
+
+  local function warnLog(msg)
+    pcall(warn, "[SniperDuelHub] " .. tostring(msg))
+  end
+
+  local function safeSet(obj, prop, value)
+    pcall(function() obj[prop] = value end)
+  end
+
+  local function syncToggle(key, value)
+    local ref = uiRefs[key]
+    if ref then pcall(function() ref:Set(value) end) end
+  end
+
+  function Core.Track(signal, fn) return track(signal, fn) end
+  function Core.Warn(msg) warnLog(msg) end
+  function Core.SetUIRef(key, obj) uiRefs[key] = obj end
+  function Core.SetUIRoot(root) uiRoot = root end
+  function Core.SetWindLib(lib) windLib = lib end
+  function Core.SyncToggle(key, value) syncToggle(key, value) end
+
+  -- ==================== HELPERS ====================
+  local function isAlive(plr)
+    local char = plr.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    return hum ~= nil and hum.Health > 0
+  end
+
+  local function isEnemy(plr)
+    if not Config.ESP.TeamCheck then return true end
+    local myTeam, theirTeam = LocalPlayer.Team, plr.Team
+    if not myTeam or not theirTeam then return true end
+    return myTeam ~= theirTeam
+  end
+
+  local function getAimPart(plr)
+    local char = plr.Character
+    if not char then return nil end
+    return char:FindFirstChild(Config.Aimbot.TargetPart) or char:FindFirstChild("HumanoidRootPart")
+  end
+
+  local function toScreen(pos)
+    local p, onScreen = Camera:WorldToScreenPoint(pos)
+    return Vector2.new(p.X, p.Y), onScreen and p.Z > 0
+  end
+
+  local function distanceTo(pos)
+    return (pos - Camera.CFrame.Position).Magnitude
+  end
+
+  local function visible(pos, targetChar)
+    local origin = Camera.CFrame.Position
+    local delta = pos - origin
+    local ray = Ray.new(origin, delta.Unit * delta.Magnitude)
+    local hit = workspace:FindPartOnRayWithIgnoreList(ray, { LocalPlayer.Character })
+    if not hit then return true end
+    if targetChar and hit:IsDescendantOf(targetChar) then return true end
+    return false
+  end
+
+  local function fireShot()
+    local now = tick()
+    if now - lastShot < Config.Aimbot.FireDelay then return end
+    lastShot = now
+    if typeof(mouse1click) == "function" then
+      mouse1click()
+    elseif typeof(mouse1press) == "function" then
+      mouse1press()
+      mouse1release()
+    end
+  end
+
+  local function isAiming()
+    if Config.Aimbot.AimKey == "RightMouse" then
+      return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+    end
+    return UserInputService:IsKeyDown(Enum.KeyCode[Config.Aimbot.AimKey])
+  end
+
+  -- ==================== TARGETING ====================
+  local function acquireTarget()
+    local best, bestScore = nil, Config.Aimbot.FOV
+    for _, plr in ipairs(Players:GetPlayers()) do
+      if plr ~= LocalPlayer and isAlive(plr) and isEnemy(plr) then
+        local part = getAimPart(plr)
+        if part then
+          local sp, onScreen = toScreen(part.Position)
+          if onScreen then
+            local score = (sp - mousePos).Magnitude
+            if score < bestScore
+               and (not Config.Aimbot.CheckVisibility or visible(part.Position, plr.Character)) then
+              best, bestScore = plr, score
+            end
+          end
+        end
+      end
+    end
+    return best
+  end
+
+  local function crosshairTarget()
+    local best, bestScore = nil, Config.TriggerBot.Radius
+    for _, plr in ipairs(Players:GetPlayers()) do
+      if plr ~= LocalPlayer and isAlive(plr) and isEnemy(plr) then
+        local part = getAimPart(plr)
+        if part then
+          local sp, onScreen = toScreen(part.Position)
+          if onScreen then
+            local score = (sp - mousePos).Magnitude
+            if score < bestScore
+               and (not Config.TriggerBot.CheckVisibility or visible(part.Position, plr.Character)) then
+              best, bestScore = plr, score
+            end
+          end
+        end
+      end
+    end
+    return best
+  end
+
+  -- ==================== ESP ====================
+  local espCache = {}
+
+  local function hideAll(e)
+    for _, obj in pairs(e) do obj.Visible = false end
+  end
+
+  local lobbyButton = nil
+  local lobbyCache = { value = false, at = 0 }
+  local function inLobby()
+    if lobbyButton then
+      if lobbyButton.Parent then return lobbyButton.Visible end
+      lobbyButton = nil
+    end
+
+    local now = tick()
+    if now - lobbyCache.at < 3 then return lobbyCache.value end
+    lobbyCache.at = now
+
+    local found = false
+    pcall(function()
+      for _, gui in ipairs(LocalPlayer.PlayerGui:GetDescendants()) do
+        if gui:IsA("TextButton") or gui:IsA("TextLabel") then
+          local t = tostring(gui.Text or ""):upper():gsub("%s+", "")
+          if t == "BERMAIN" or t == "PLAY" or t == "PLAYAGAIN" or t == "MAINLAGI" then
+            found = true
+            lobbyButton = gui
+            break
+          end
+        end
+      end
+    end)
+    lobbyCache.value = found
+    return found
+  end
+
+  local function projectBox(char)
+    local ok, cf, size = pcall(function()
+      local c, s = char:GetBoundingBox()
+      return c, s
+    end)
+    if not ok or not cf or not size then return nil end
+
+    local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+    for _, sx in ipairs({ -0.5, 0.5 }) do
+      for _, sy in ipairs({ -0.5, 0.5 }) do
+        for _, sz in ipairs({ -0.5, 0.5 }) do
+          local sp, on = toScreen(cf * Vector3.new(sx * size.X, sy * size.Y, sz * size.Z))
+          if on then
+            minX = math.min(minX, sp.X)
+            minY = math.min(minY, sp.Y)
+            maxX = math.max(maxX, sp.X)
+            maxY = math.max(maxY, sp.Y)
+          end
+        end
+      end
+    end
+    if minX == math.huge then return nil end
+    return Vector2.new(minX, minY), Vector2.new(maxX - minX, maxY - minY)
+  end
+
+  local function newESP(plr)
+    local square = Drawing.new("Square")
+    square.Thickness = 1
+    square.Filled = true
+
+    local name = Drawing.new("Text")
+    name.Size = 15
+    name.Center = false
+    safeSet(name, "Outline", true)
+
+    local hpBg = Drawing.new("Square")
+    hpBg.Thickness = 1
+    hpBg.Filled = true
+    hpBg.Color = Color3.fromRGB(20, 20, 20)
+
+    local hp = Drawing.new("Square")
+    hp.Thickness = 1
+    hp.Filled = true
+
+    local dist = Drawing.new("Text")
+    dist.Size = 13
+    dist.Center = false
+    safeSet(dist, "Outline", true)
+    dist.Color = Color3.fromRGB(210, 210, 210)
+
+    local tracer = Drawing.new("Line")
+    tracer.Thickness = 1
+    tracer.Color = Color3.fromRGB(255, 255, 255)
+    tracer.Transparency = 0.45
+
+    espCache[plr] = { square = square, name = name, hpBg = hpBg, hp = hp, dist = dist, tracer = tracer }
+  end
+
+  local function clearESP(plr)
+    local e = espCache[plr]
+    if not e then return end
+    for _, obj in pairs(e) do obj:Remove() end
+    espCache[plr] = nil
+  end
+
+  local function updateESP()
+    local show = Config.ESP.Enabled and not (Config.ESP.HideInLobby and inLobby())
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+      local e = espCache[plr]
+      if not show or plr == LocalPlayer or not isAlive(plr) or not isEnemy(plr) then
+        if e then hideAll(e) end
+        continue
+      end
+
+      if not e then
+        newESP(plr)
+        e = espCache[plr]
+      end
+
+      local char = plr.Character
+      local hrp = char and char:FindFirstChild("HumanoidRootPart")
+      local hum = char and char:FindFirstChildOfClass("Humanoid")
+      if not hrp or not hum then
+        hideAll(e)
+        continue
+      end
+
+      local dist = distanceTo(hrp.Position)
+      local boxPos, boxSize = projectBox(char)
+      if dist > Config.ESP.MaxDistance or not boxPos then
+        hideAll(e)
+        continue
+      end
+
+      local w, h = boxSize.X, boxSize.Y
+      local color = isEnemy(plr) and Config.ESP.EnemyColor or Config.ESP.AllyColor
+
+      e.square.Visible = Config.ESP.Boxes
+      e.square.Position = boxPos
+      e.square.Size = boxSize
+      e.square.Color = color
+      e.square.Transparency = Config.ESP.Fill
+
+      e.name.Visible = Config.ESP.Names
+      e.name.Text = plr.Name
+      e.name.Position = Vector2.new(boxPos.X, boxPos.Y - 18)
+      e.name.Color = color
+
+      local hpFrac = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
+      e.hpBg.Visible = Config.ESP.Health
+      e.hpBg.Position = Vector2.new(boxPos.X - 6, boxPos.Y)
+      e.hpBg.Size = Vector2.new(4, h)
+      e.hp.Visible = Config.ESP.Health
+      e.hp.Position = e.hpBg.Position + Vector2.new(0, h * (1 - hpFrac))
+      e.hp.Size = Vector2.new(4, h * hpFrac)
+      e.hp.Color = Color3.fromRGB(60 + 195 * (1 - hpFrac), 195 * hpFrac, 60)
+
+      e.dist.Visible = Config.ESP.Distance
+      e.dist.Text = tostring(math.floor(dist)) .. "m"
+      e.dist.Position = Vector2.new(boxPos.X, boxPos.Y + h + 2)
+
+      e.tracer.Visible = Config.ESP.Tracers
+      e.tracer.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y)
+      e.tracer.To = Vector2.new(boxPos.X + w / 2, boxPos.Y + h)
+      e.tracer.Color = color
+    end
+  end
+
+  -- ==================== SILENT AIM ====================
+  if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
+    local oldNamecall
+    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+      if not destroyed and Config.SilentAim.Enabled and CurrentTarget and isAlive(CurrentTarget) then
+        local method = getnamecallmethod()
+        if method == "FireServer" or method == "InvokeServer" then
+          local args = { ... }
+          local part = getAimPart(CurrentTarget)
+          if part then
+            for i, v in pairs(args) do
+              if typeof(v) == "Vector3" and distanceTo(v) > 3 then
+                args[i] = part.Position
+              end
+            end
+          end
+          return oldNamecall(self, unpack(args))
+        end
+      end
+      return oldNamecall(self, ...)
+    end)
+  end
+
+  -- ==================== MOVEMENT ====================
+  track(RunService.Heartbeat, function()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+      if Config.Misc.WalkSpeed > 0 then hum.WalkSpeed = Config.Misc.WalkSpeed end
+      if Config.Misc.JumpPower > 0 then hum.JumpPower = Config.Misc.JumpPower end
+    end
+
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if Config.Misc.Fly and hrp then
+      if not flyBody or flyBody.Parent ~= hrp then
+        flyBody = Instance.new("BodyVelocity", hrp)
+        flyBody.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+        flyBody.P = 1e5
+      end
+      local move = Vector3.new()
+      if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += Camera.CFrame.LookVector end
+      if UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= Camera.CFrame.LookVector end
+      if UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= Camera.CFrame.RightVector end
+      if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += Camera.CFrame.RightVector end
+      if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.new(0, 1, 0) end
+      if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.new(0, 1, 0) end
+      if move.Magnitude > 0 then move = move.Unit end
+      flyBody.Velocity = move * Config.Misc.FlySpeed
+    elseif flyBody then
+      flyBody:Destroy()
+      flyBody = nil
+    end
+  end)
+
+  local noclipChar = nil
+  local noclipParts = {}
+  local lastNoclip = 0
+  track(RunService.Stepped, function()
+    if not Config.Misc.Noclip then return end
+    local now = tick()
+    if now - lastNoclip < 1 / 30 then return end
+    lastNoclip = now
+
+    local char = LocalPlayer.Character
+    if not char then return end
+    if char ~= noclipChar then
+      noclipChar = char
+      noclipParts = {}
+      for _, obj in ipairs(char:GetDescendants()) do
+        if obj:IsA("BasePart") then table.insert(noclipParts, obj) end
+      end
+    end
+    for _, part in ipairs(noclipParts) do
+      if part.Parent and part.CanCollide then part.CanCollide = false end
+    end
+  end)
+
+  track(UserInputService.JumpRequest, function()
+    if not Config.Misc.InfiniteJump then return end
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+  end)
+
+  -- ==================== HUD ====================
+  local hud = Drawing.new("Text")
+  hud.Size = 15
+  hud.Position = Vector2.new(12, 78)
+  hud.Color = Color3.fromRGB(120, 255, 190)
+  safeSet(hud, "Outline", true)
+  hud.Visible = true
+
+  local lastHUDText = ""
+  local function updateHUD()
+    hud.Visible = Config.Misc.HUD
+    if not Config.Misc.HUD then return end
+    local function flag(on) return on and "ON" or "OFF" end
+    local targetName = CurrentTarget and CurrentTarget.Name or "-"
+    local text = string.format(
+      "SNIPER DUEL  |  Aim %s  Trigger %s  ESP %s  Silent %s  Fly %s  Noclip %s\nTarget: %s",
+      flag(Config.Aimbot.Enabled), flag(Config.TriggerBot.Enabled), flag(Config.ESP.Enabled),
+      flag(Config.SilentAim.Enabled), flag(Config.Misc.Fly), flag(Config.Misc.Noclip), targetName
+    )
+    if text ~= lastHUDText then
+      lastHUDText = text
+      hud.Text = text
+    end
+  end
+
+  -- ==================== INPUT ====================
+  track(UserInputService.InputBegan, function(input, gpe)
+    if gpe then return end
+    local key = input.KeyCode.Name
+    if key == "L" then
+      Config.Aimbot.Enabled = not Config.Aimbot.Enabled
+      syncToggle("aim", Config.Aimbot.Enabled)
+    elseif key == "G" then
+      Config.TriggerBot.Enabled = not Config.TriggerBot.Enabled
+      syncToggle("trigger", Config.TriggerBot.Enabled)
+    elseif key == "E" then
+      Config.ESP.Enabled = not Config.ESP.Enabled
+      syncToggle("esp", Config.ESP.Enabled)
+    elseif key == "V" then
+      Config.SilentAim.Enabled = not Config.SilentAim.Enabled
+      syncToggle("silent", Config.SilentAim.Enabled)
+    elseif key == "F" then
+      Config.Misc.Fly = not Config.Misc.Fly
+      syncToggle("fly", Config.Misc.Fly)
+    elseif key == "N" then
+      Config.Misc.Noclip = not Config.Misc.Noclip
+      syncToggle("noclip", Config.Misc.Noclip)
+    end
+  end)
+
+  -- ==================== MAIN LOOP ====================
+  local lastEspUpdate = 0
+  track(RunService.RenderStepped, function()
+    if destroyed then return end
+    local now = tick()
+    mousePos = UserInputService:GetMouseLocation()
+
+    if Config.Aimbot.Enabled and isAiming() then
+      local target = acquireTarget()
+      CurrentTarget = target
+      if target then
+        local part = getAimPart(target)
+        if part then
+          local pos = Camera.CFrame.Position
+          local goal = CFrame.new(pos, pos + (part.Position - pos).Unit)
+          Camera.CFrame = Camera.CFrame:Lerp(goal, Config.Aimbot.Smoothness)
+        end
+        if Config.Aimbot.AutoFire then fireShot() end
+      end
+    else
+      CurrentTarget = nil
+    end
+
+    if Config.TriggerBot.Enabled and not isAiming() and crosshairTarget() then
+      if now - lastShot >= Config.TriggerBot.Delay then
+        lastShot = now
+        if typeof(mouse1click) == "function" then mouse1click() end
+      end
+    end
+
+    if now - lastEspUpdate >= 1 / 45 then
+      lastEspUpdate = now
+      updateESP()
+    end
+    updateHUD()
+  end)
+
+  for _, plr in ipairs(Players:GetPlayers()) do
+    if plr ~= LocalPlayer then newESP(plr) end
+  end
+  track(Players.PlayerAdded, function(plr)
+    if plr ~= LocalPlayer then newESP(plr) end
+  end)
+  track(Players.PlayerRemoving, function(plr)
+    clearESP(plr)
+  end)
+  track(workspace:GetPropertyChangedSignal("CurrentCamera"), function()
+    Camera = workspace.CurrentCamera
+  end)
+
+  -- ==================== PANIC / UNLOAD ====================
+  local function panic()
+    Config.Aimbot.Enabled = false
+    Config.TriggerBot.Enabled = false
+    Config.SilentAim.Enabled = false
+    Config.ESP.Enabled = false
+    Config.Misc.Fly = false
+    Config.Misc.Noclip = false
+    Config.Misc.InfiniteJump = false
+    Config.Misc.WalkSpeed = 0
+    Config.Misc.JumpPower = 0
+    CurrentTarget = nil
+    if flyBody then flyBody:Destroy(); flyBody = nil end
+    for _, e in pairs(espCache) do hideAll(e) end
+    for key in pairs(uiRefs) do syncToggle(key, false) end
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+      hum.WalkSpeed = 16
+      hum.JumpPower = 50
+    end
+  end
+
+  local function unload()
+    if destroyed then return end
+    destroyed = true
+    panic()
+    for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
+    for plr in pairs(espCache) do clearESP(plr) end
+    pcall(function() hud:Remove() end)
+    pcall(function() if uiRoot and uiRoot.Destroy then uiRoot:Destroy() end end)
+    pcall(function() if uiRoot and uiRoot.Close then uiRoot:Close() end end)
+    if windLib then
+      pcall(function() if windLib.ScreenGui then windLib.ScreenGui:Destroy() end end)
+    end
+    rawset(_G, "__SniperDuelHubActive", nil)
+    pcall(collectgarbage, "collect")
+  end
+
+  function Core.Panic() panic() end
+  function Core.Unload() unload() end
+  function Core.Start() destroyed = false end
+
+  return Core
+end

@@ -1,0 +1,60 @@
+-- Sniper Duel Hub - configuration
+-- Loaded by main.lua
+
+local Config = {
+  UI = {
+    UseWindUI = true,          -- false = lightweight panel (no 1.3 MB WindUI fetch)
+    Title = "Sniper Duel Hub",
+    Folder = "SniperDuelHub",
+    ToggleKey = "RightControl",
+  },
+
+  Aimbot = {
+    Enabled = true,
+    AimKey = "RightMouse",     -- "RightMouse" or a KeyCode name, e.g. "Z"
+    FOV = 260,
+    Smoothness = 0.28,
+    TargetPart = "Head",       -- "Head" or "HumanoidRootPart"
+    CheckVisibility = true,
+    AutoFire = true,
+    FireDelay = 0.12,
+  },
+
+  TriggerBot = {
+    Enabled = true,
+    Radius = 22,
+    Delay = 0.08,
+    CheckVisibility = true,
+  },
+
+  SilentAim = {
+    Enabled = false,
+  },
+
+  ESP = {
+    Enabled = true,
+    HideInLobby = true,
+    TeamCheck = true,
+    MaxDistance = 2500,
+    Boxes = true,
+    Names = true,
+    Health = true,
+    Distance = true,
+    Tracers = true,
+    Fill = 0.18,
+    EnemyColor = Color3.fromRGB(255, 80, 80),
+    AllyColor = Color3.fromRGB(80, 180, 255),
+  },
+
+  Misc = {
+    WalkSpeed = 0,             -- 0 = game default
+    JumpPower = 0,             -- 0 = game default
+    InfiniteJump = false,
+    FlySpeed = 130,
+    Fly = false,
+    Noclip = false,
+    HUD = true,
+  },
+}
+
+return Config

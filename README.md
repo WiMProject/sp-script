@@ -1,0 +1,30 @@
+# Sniper Duel Hub
+
+Roblox executor script untuk game sniper duel. Struktur modular:
+
+- `main.lua` — loader, fetch modul dari repo ini
+- `config.lua` — semua pengaturan (fitur, warna, UI)
+- `core.lua` — engine: aimbot, triggerbot, silent aim, ESP, movement, HUD
+- `ui.lua` — WindUI + fallback panel kalau WindUI gagal / dinonaktifkan
+
+## Load
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/main.lua"))()
+```
+
+## Hotkey
+
+- `L` — aimbot on/off
+- `G` — triggerbot on/off
+- `E` — ESP on/off
+- `V` — silent aim on/off
+- `F` — fly on/off
+- `N` — noclip on/off
+- `RMB` — tahan saat aimbot aktif
+- `RightControl` — buka/tutup UI
+
+## Catatan performa
+
+`config.lua` → `Config.UI.UseWindUI = false` memakai panel ringan tanpa fetch WindUI 1,3 MB.
+Ganti `Config.UI.Folder` kalau mau nama folder WindUI lain.
