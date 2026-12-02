@@ -31,6 +31,16 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/
 - `RMB` — tahan saat aimbot aktif
 - `RightControl` — buka/tutup UI
 
+## WIM Hub (game-specific)
+
+- `wimhub/throw-food.lua` — versi remod BPHub untuk Throw Food For Animals, branding **WIM Hub**.
+- `wimhub/throw-food-loader.lua` — loader satu baris.
+- `lib/BPUI.lua` — UI library yang di-host sendiri (fallback ke repo aslinya kalau gagal).
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/wimhub/throw-food-loader.lua"))()
+```
+
 ## Referensi
 
 - `docs/flow-executor.md` + `docs/flow-executor.html` — snapshot docs Flow executor (https://executor.flowauth.net/docs).
