@@ -38,7 +38,7 @@ local Config = {
     Enabled = true,
     HideInLobby = true,
     TeamCheck = false,         -- semua player dianggap musuh (FFA)
-    VisibilityCheck = true,    -- sembunyiin ESP yang keblokir tembok
+    VisibilityCheck = false,   -- true = raycast tiap model (berat), default mati
     OnScreenOnly = true,       -- sembunyiin ESP yang di luar layar
     MaxDistance = 4000,
     Boxes = true,

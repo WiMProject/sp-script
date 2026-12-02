@@ -156,8 +156,19 @@ return function(Config)
   end
 
   local function getSweep()
-    if tick() - sweepAt > 0.3 then sweepCharacters() end
+    if tick() - sweepAt > 1 then sweepCharacters() end
     return sweepCache
+  end
+
+  local visCache = setmetatable({}, { __mode = "k" })
+  local function canSeeCached(model, part)
+    if not Config.ESP.VisibilityCheck then return true end
+    local entry = visCache[model]
+    local now = tick()
+    if entry and now - entry.at < 0.5 then return entry.value end
+    local value = canSee(model, part)
+    visCache[model] = { at = now, value = value }
+    return value
   end
 
   local rayParams = RaycastParams.new()
@@ -357,7 +368,7 @@ return function(Config)
             if not (headHidden and bodyHidden) then
               local dist = distanceTo(anchor.Position)
               if dist <= Config.ESP.MaxDistance
-                 and (not Config.ESP.VisibilityCheck or canSee(model, anchor)) then
+                 and canSeeCached(model, anchor) then
                 local screen, on = toScreen(anchor.Position)
                 if on and screen.X > -200 and screen.X < vp.X + 200
                    and screen.Y > -200 and screen.Y < vp.Y + 200 then
@@ -667,7 +678,7 @@ return function(Config)
       fireShot(Config.TriggerBot.Delay)
     end
 
-    if now - lastEspUpdate >= 1 / 45 then
+    if now - lastEspUpdate >= 1 / 30 then
       lastEspUpdate = now
       updateESP()
     end

@@ -5,6 +5,14 @@
   loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/main.lua"))()
 ]]
 
+for _, key in ipairs({ "FREEDOM", "SNIPER48" }) do
+  local other = rawget(_G, key)
+  if type(other) == "table" and type(other.shutdown) == "function" then
+    pcall(function() other.shutdown() end)
+    rawset(_G, key, nil)
+  end
+end
+
 local prevCore = rawget(_G, "__SniperDuelHubCore")
 if prevCore then
   pcall(function() prevCore.Unload() end)
