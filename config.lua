@@ -16,16 +16,16 @@ local Config = {
     FOV = 260,
     Smoothness = 0.28,
     TargetPart = "Head",       -- "Head" or "HumanoidRootPart"
-    CheckVisibility = true,
+    CheckVisibility = false,   -- matiin biar viewmodel/tembok gak ngeblok lock
     AutoFire = false,          -- matiin.default: pakai TriggerBot buat nembak
     FireDelay = 0.25,
   },
 
   TriggerBot = {
     Enabled = true,
-    Radius = 28,
+    Radius = 45,
     Delay = 0.15,
-    CheckVisibility = true,
+    CheckVisibility = false,
   },
 
   SilentAim = {
@@ -34,8 +34,8 @@ local Config = {
 
   ESP = {
     Enabled = true,
-    HideInLobby = true,
-    TeamCheck = true,
+    HideInLobby = false,
+    TeamCheck = false,         -- semua player dianggap musuh (FFA)
     MaxDistance = 2500,
     Boxes = true,
     Names = true,

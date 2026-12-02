@@ -85,7 +85,7 @@ return function(Config)
     local origin = Camera.CFrame.Position
     local delta = pos - origin
     local ray = Ray.new(origin, delta.Unit * delta.Magnitude)
-    local hit = workspace:FindPartOnRayWithIgnoreList(ray, { LocalPlayer.Character })
+    local hit = workspace:FindPartOnRayWithIgnoreList(ray, { LocalPlayer.Character, Camera })
     if not hit then return true end
     if targetChar and hit:IsDescendantOf(targetChar) then return true end
     return false
