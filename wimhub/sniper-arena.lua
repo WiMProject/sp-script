@@ -23,7 +23,10 @@ do
 end
 getgenv()[mk] = function() end
 
-local gclone = cloneref or function(x) return x end
+-- Flow's cloneref returns a distinct Instance reference; some methods
+-- (GetAttributeChangedSignal, IsA, task.delay helpers) error on it.
+-- Use the original services directly.
+local gclone = function(x) return x end
 local svcCache = setmetatable({}, {
     __index = function(t, k)
         local ok, s = pcall(function() return gclone(game:GetService(k)) end)
@@ -3812,12 +3815,12 @@ do
         if again then task.spawn(rejoinLoop) end
     end)
 
-    local file = getgenv().BPHUB_FILE
+    local file = getgenv().WIMHUB_FILE
     local src
     if SCRIPT_URL ~= "" then
-        src = ("loadstring(game:HttpGet(%q))()"):format(SCRIPT_URL)
+        src = ("pcall(function() local f = loadstring(game:HttpGet(%q)); if f then f() end end)"):format(SCRIPT_URL)
     elseif type(file) == "string" and file ~= "" then
-        src = ("getgenv().BPHUB_FILE = %q loadstring(readfile(%q))()"):format(file, file)
+        src = ("getgenv().WIMHUB_FILE = %q pcall(function() if isfile(%q) then local f = loadstring(readfile(%q)); if f then f() end end end)"):format(file, file, file)
     end
     if src and type(qt) == "function" then pcall(qt, src) end
 end
