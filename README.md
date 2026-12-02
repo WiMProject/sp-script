@@ -35,10 +35,16 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/
 
 - `wimhub/throw-food.lua` — versi remod BPHub untuk Throw Food For Animals, branding **WIM Hub**.
 - `wimhub/throw-food-loader.lua` — loader satu baris.
+- `wimhub/sniper-arena.lua` — remod script Sniper Arena Arcade jadi **WIM Hub**.
+- `wimhub/sniper-arena-loader.lua` — loader satu baris.
 - `lib/BPUI.lua` — UI library yang di-host sendiri (fallback ke repo aslinya kalau gagal).
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/wimhub/throw-food-loader.lua"))()
+```
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/WiMProject/sp-script/main/wimhub/sniper-arena-loader.lua"))()
 ```
 
 ## Referensi
