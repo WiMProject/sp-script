@@ -18,6 +18,7 @@ local Config = {
     Smoothness = 14,           -- makin besar makin cepat nyasar
     TargetPart = "Head",
     CheckVisibility = true,    -- raycast already ignores viewmodel + target
+    IncludeBots = false,       -- jangan lock ke Dummy/Collider
     AutoFire = false,          -- referensi: manual fire only
     FireDelay = 0.25,
   },
@@ -47,6 +48,7 @@ local Config = {
     Tracers = false,
     Fill = 0.05,
     ShowFovCircle = true,      -- lingkaran cone lock-on (seperti referensi)
+    PlayersOnly = true,        -- ESP cuma player asli, bukan Dummy/Collider
     EnemyColor = Color3.fromRGB(255, 80, 80),
     AllyColor = Color3.fromRGB(80, 180, 255),
   },

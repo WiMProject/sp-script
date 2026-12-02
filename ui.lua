@@ -118,6 +118,8 @@ return function(Core, Config)
       function(v) Config.Aimbot.AlwaysLock = v end)
     toggle(sAim, "mousehit", "Hook Mouse Hit", "Force mouse.Hit to target", Config.Aimbot.HookMouseHit,
       function(v) Config.Aimbot.HookMouseHit = v end)
+    toggle(sAim, "bots", "Include Bots", "Lock onto Dummy/NPC rigs", Config.Aimbot.IncludeBots,
+      function(v) Config.Aimbot.IncludeBots = v end)
     dropdown(sAim, "Aim Key", { "RightMouse", "Z", "X", "C", "T", "B" }, Config.Aimbot.AimKey,
       function(v) Config.Aimbot.AimKey = v end)
     slider(sAim, "FOV", "Lock-on cone (degrees)", 5, 80, Config.Aimbot.FOV, 1,
@@ -159,6 +161,8 @@ return function(Core, Config)
       function(v) Config.ESP.VisibilityCheck = v end)
     toggle(sEspMain, "onscreen", "On Screen Only", "Hide off-screen players", Config.ESP.OnScreenOnly,
       function(v) Config.ESP.OnScreenOnly = v end)
+    toggle(sEspMain, "playersonly", "Players Only", "Skip Dummy/Collider models", Config.ESP.PlayersOnly,
+      function(v) Config.ESP.PlayersOnly = v end)
     slider(sEspMain, "Max Distance", "Render range (studs)", 200, 6000, Config.ESP.MaxDistance, 100,
       function(v) Config.ESP.MaxDistance = v end)
 
@@ -317,6 +321,8 @@ return function(Core, Config)
       function(v) Config.Aimbot.AlwaysLock = v end)
     addToggle("mousehit", "Hook Mouse Hit", function() return Config.Aimbot.HookMouseHit end,
       function(v) Config.Aimbot.HookMouseHit = v end)
+    addToggle("bots", "Include Bots", function() return Config.Aimbot.IncludeBots end,
+      function(v) Config.Aimbot.IncludeBots = v end)
     addNumber("FOV deg", function() return Config.Aimbot.FOV end,
       function(v) Config.Aimbot.FOV = v end, 5, 80, 1)
     addNumber("Smooth", function() return Config.Aimbot.Smoothness end,
@@ -341,6 +347,8 @@ return function(Core, Config)
       function(v) Config.ESP.VisibilityCheck = v end)
     addToggle("onscreen", "On Screen Only", function() return Config.ESP.OnScreenOnly end,
       function(v) Config.ESP.OnScreenOnly = v end)
+    addToggle("playersonly", "Players Only", function() return Config.ESP.PlayersOnly end,
+      function(v) Config.ESP.PlayersOnly = v end)
     addToggle("boxes", "Boxes", function() return Config.ESP.Boxes end,
       function(v) Config.ESP.Boxes = v end)
     addToggle("names", "Names", function() return Config.ESP.Names end,

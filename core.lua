@@ -10,6 +10,7 @@ return function(Config)
   local Players = game:GetService("Players")
   local RunService = game:GetService("RunService")
   local UserInputService = game:GetService("UserInputService")
+  local GuiService = game:GetService("GuiService")
   local Workspace = game:GetService("Workspace")
   local LocalPlayer = Players.LocalPlayer
   local Camera = Workspace.CurrentCamera
@@ -187,8 +188,18 @@ return function(Config)
   end
 
   local function toScreen(pos)
-    local p, on = Camera:WorldToViewportPoint(pos)
+    local p, on = Camera:WorldToScreenPoint(pos)
     return Vector2.new(p.X, p.Y), on and p.Z > 0
+  end
+
+  local function screenCenter()
+    local vp = Camera.ViewportSize
+    local inset = GuiService:GetGuiInset()
+    return Vector2.new(vp.X / 2 + inset.X / 2, (vp.Y + inset.Y) / 2)
+  end
+
+  local function isPlayerModel(model)
+    return Players:GetPlayerFromCharacter(model) ~= nil
   end
 
   local function distanceTo(pos)
@@ -240,7 +251,8 @@ return function(Config)
     local fov = Config.Aimbot.FOV
 
     for _, model in ipairs(getSweep()) do
-      if isAliveModel(model) and not isAlly(model) then
+      if isAliveModel(model) and not isAlly(model)
+         and (Config.Aimbot.IncludeBots or isPlayerModel(model)) then
         local head, root = partsOf(model)
         local aimPart = head or root
         if aimPart then
@@ -268,7 +280,8 @@ return function(Config)
     local origin = Camera.CFrame.Position
     local look = Camera.CFrame.LookVector
     for _, model in ipairs(getSweep()) do
-      if isAliveModel(model) and not isAlly(model) then
+      if isAliveModel(model) and not isAlly(model)
+         and (Config.Aimbot.IncludeBots or isPlayerModel(model)) then
         local head, root = partsOf(model)
         local aimPart = head or root
         if aimPart then
@@ -334,7 +347,8 @@ return function(Config)
       local vp = Camera.ViewportSize
       local models = getSweep()
       for _, model in ipairs(models) do
-        if model.Parent and model ~= LocalPlayer.Character and not looksLikeCorpse(model) then
+        if model.Parent and model ~= LocalPlayer.Character and not looksLikeCorpse(model)
+           and (not Config.ESP.PlayersOnly or isPlayerModel(model)) then
           local head, root = partsOf(model)
           local anchor = head or root
           if anchor and anchor.Parent then
@@ -388,7 +402,7 @@ return function(Config)
                       e.dist.Color = color
 
                       e.tracer.Visible = Config.ESP.Tracers
-                      e.tracer.From = Vector2.new(vp.X / 2, vp.Y)
+                      e.tracer.From = screenCenter()
                       e.tracer.To = Vector2.new(left + width / 2, top + height)
                       e.tracer.Color = color
                     end
@@ -569,7 +583,7 @@ return function(Config)
     local vp = Camera.ViewportSize
     local halfFov = math.max(math.rad(Camera.FieldOfView) / 2, 0.01)
     local radius = math.tan(math.rad(Config.Aimbot.FOV)) * (vp.Y / 2) / math.tan(halfFov)
-    fovCircle.Position = Vector2.new(vp.X / 2, vp.Y / 2)
+    fovCircle.Position = screenCenter()
     fovCircle.Radius = clamp(radius, 4, vp.Y)
   end
 
