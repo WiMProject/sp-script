@@ -469,7 +469,9 @@ local function trackHum(h)
 end
 task.spawn(function()
     for _, d in ws:GetDescendants() do
-        if d:IsA("Humanoid") then trackHum(d) end
+        pcall(function()
+            if typeof(d) == "Instance" and d:IsA("Humanoid") then trackHum(d) end
+        end)
     end
 end)
 regCon(ws.DescendantAdded, function(d)
@@ -2720,7 +2722,8 @@ regCon(run.RenderStepped, function()
     if S.mv.camUnlock then
         savedFov = savedFov or cam.FieldOfView
         pcall(function() cam.FieldOfView = S.mv.fovVal end)
-        if lp.CameraMaxZoomDistance < 400 then
+        local okZoom, zoom = pcall(function() return lp.CameraMaxZoomDistance end)
+        if okZoom and zoom < 400 then
             pcall(function() lp.CameraMaxZoomDistance = 400 end)
         end
     else
