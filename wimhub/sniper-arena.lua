@@ -120,8 +120,12 @@ local function safeReq(mod)
 end
 
 local function regCon(sig, cb)
-    local c = sig:Connect(cb)
-    Reg.conns[#Reg.conns+1] = c
+    if not sig then return nil end
+    local ok, c = pcall(function() return sig:Connect(cb) end)
+    if not ok or not c then
+        ok, c = pcall(function() return sig:connect(cb) end)
+    end
+    if ok and c then Reg.conns[#Reg.conns+1] = c end
     return c
 end
 
@@ -469,7 +473,11 @@ task.spawn(function()
     end
 end)
 regCon(ws.DescendantAdded, function(d)
-    if d:IsA("Humanoid") then task.delay(0.1, trackHum, d) end
+    pcall(function()
+        if typeof(d) == "Instance" and d.Parent and d:IsA("Humanoid") then
+            task.delay(0.1, trackHum, d)
+        end
+    end)
 end)
 
 local entL, entT, entCheckT = {}, 0, 0
@@ -2720,11 +2728,13 @@ regCon(run.RenderStepped, function()
     end
 end)
 
-regCon(lp:GetAttributeChangedSignal("MovementCorrection"), function()
-    local mc = lp:GetAttribute("MovementCorrection")
-    if mc then
-        S.mv.fly = false; S.mv.speed = false; flyKill(); speedOff()
-    end
+pcall(function()
+    regCon(lp:GetAttributeChangedSignal("MovementCorrection"), function()
+        local ok, mc = pcall(function() return lp:GetAttribute("MovementCorrection") end)
+        if ok and mc then
+            S.mv.fly = false; S.mv.speed = false; flyKill(); speedOff()
+        end
+    end)
 end)
 
 regCon(lp.CharacterAdded, function(ch)
